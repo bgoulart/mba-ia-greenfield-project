@@ -3,7 +3,7 @@ kind: phase
 name: phase-03-videos
 sources_mtime:
   docs/project-plan.md: "2026-12-21T15:31:27-03:00"
-  docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-21T16:30:21-03:00"
+  docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-21T16:46:34-03:00"
   docs/decisions/technical-decisions-openapi-docs-nestjs.md: "2026-12-21T15:31:27-03:00"
   docs/phases/phase-01-configuracao-base/context.md: "2026-12-21T15:31:27-03:00"
   docs/phases/phase-02-auth/context.md: "2026-12-21T15:31:27-03:00"
@@ -29,16 +29,16 @@ sources_mtime:
 - Reprodução via streaming (sem necessidade de download completo)
 - Download do vídeo pelo usuário
 
-**Out of scope:** _Not specified._
+**Out of scope:** _Não especificado._
 **Deliverables:** upload de até 10GB funcional, processamento automático do vídeo, streaming funcionando, URLs únicas geradas.
-**Affected subprojects:** _No subprojects explicitly mentioned in the phase._ The phase text only says "Depende de: Fase 01, Fase 02".
-**Deferred subprojects:** _None._
-**Sequencing notes:** Depende de: Fase 01, Fase 02. Intro: "Upload de arquivos grandes sem travar o sistema, processamento automático do vídeo e geração de URL única."
+**Affected subprojects:** _Nenhum subprojeto citado explicitamente na fase._ O texto da fase diz apenas "Depende de: Fase 01, Fase 02".
+**Deferred subprojects:** _Nenhum._
+**Sequencing notes:** Depende de: Fase 01, Fase 02. Introdução: "Upload de arquivos grandes sem travar o sistema, processamento automático do vídeo e geração de URL única."
 
 **Neighbors (for boundary detection only):**
 
 - **Phase 2:** Fluxo completo de criação de conta, confirmação por e-mail, login, logout e recuperação de senha.
-- **Phase 4:** Gerenciamento de Vídeos e Canal (depends on Fase 02, Fase 03).
+- **Phase 4:** Gerenciamento de Vídeos e Canal (depende da Fase 02 e da Fase 03).
 
 ## Decisions Index
 
@@ -76,47 +76,47 @@ _Source files:_
 
 ### phase-03-videos/TD-01
 
-**Recommendation:** BullMQ on Redis: it is the path documented by NestJS for background jobs, gives retries/backoff without hand-built topology, and adds a visible queue service to Compose as the phase requires. Option C is the lean alternative if avoiding Redis outweighs the Compose-visibility criterion; the choice is close, so confirm it consciously.
+**Recommendation:** BullMQ sobre Redis: é o caminho documentado pelo NestJS para jobs em segundo plano, entrega retries/backoff sem topologia montada à mão e adiciona um serviço de fila visível no Compose, como a fase exige. A Option C é a alternativa enxuta se evitar o Redis pesar mais do que o critério de visibilidade no Compose; a escolha é apertada, então confirme-a conscientemente.
 **Libraries:** —
 
 ### phase-03-videos/TD-02
 
-**Recommendation:** Direct-to-storage multipart upload with presigned part URLs: it is the only option where the API stays out of the data path, matches the "S3-compatible, replace MinIO with S3 in production" direction, and gives per-part retry. Part size policy (e.g. 64 MiB → ≈160 parts for 10GB, always ≤10,000 parts) and the 10GB declared-size cap are limits to fix in the plan; abandoned drafts/incomplete multiparts are handled by a storage lifecycle rule or a scheduled abort, to be scoped in the plan.
+**Recommendation:** Multipart direto ao storage com URLs pré-assinadas por parte: é a única opção em que a API fica fora do caminho dos dados, combina com a direção "compatível com S3, trocar o MinIO pelo S3 em produção" e permite retry por parte. A política de tamanho de parte (ex.: 64 MiB → ≈160 partes para 10GB, sempre ≤10.000 partes) e o teto de 10GB de tamanho declarado são limites a fixar no plano; rascunhos abandonados e multiparts incompletos são tratados por uma regra de lifecycle do storage ou por um abort agendado, a ser dimensionado no plano.
 **Libraries:** —
 
 ### phase-03-videos/TD-03
 
-**Recommendation:** Explicit "complete" API call: it is portable across S3 implementations and keeps the state machine owned by the API, which is easiest to verify with real infra; the dual-write window is closed with an idempotent job id.
+**Recommendation:** Chamada explícita de "complete" na API: é portável entre implementações de S3 e mantém a máquina de estados sob responsabilidade da API, o que é o mais fácil de verificar com infra real; a janela de dual-write é fechada com um id de job idempotente.
 **Libraries:** —
 
 ### phase-03-videos/TD-04
 
-**Recommendation:** NestJS standalone worker + `child_process.spawn` FFmpeg/ffprobe, with two operating rules to be fixed in the plan: (1) the worker reads the source through a short-lived presigned URL (FFmpeg/ffprobe use HTTP range reads), instead of downloading 10GB to local disk — to be validated against the chosen storage server; (2) the thumbnail is a single JPEG frame at ~10% of the duration (fallback to a fixed offset for very short/unknown durations).
+**Recommendation:** Worker NestJS standalone + `child_process.spawn` FFmpeg/ffprobe, com duas regras operacionais a fixar no plano: (1) o worker lê a origem por uma URL pré-assinada de curta duração (FFmpeg/ffprobe usam leituras HTTP por range), em vez de baixar 10GB para o disco local — a validar contra o servidor de storage escolhido; (2) o thumbnail é um único frame JPEG em ~10% da duração (com um offset fixo como fallback para durações muito curtas ou desconhecidas).
 **Libraries:** —
 
 ### phase-03-videos/TD-05
 
-**Recommendation:** Random short ID in a unique column with collision retry: stable across title edits, non-enumerable, and consistent with the retry pattern already adopted for nicknames. The internal UUID stays the primary key and the storage-key base (TD-08).
+**Recommendation:** ID curto aleatório em coluna única, com retry em colisão: estável diante de edições de título, não enumerável e consistente com o padrão de retry já adotado para nicknames. O UUID interno continua sendo a chave primária e a base das chaves de storage (TD-08).
 **Libraries:** —
 
 ### phase-03-videos/TD-06
 
-**Recommendation:** Redirect to a short-lived presigned GET URL: keeps the API out of the data path and matches the diagram, while retaining an authorization checkpoint. Option B is the fallback if redirect-following proves unreliable for the player or for end-to-end tests.
+**Recommendation:** Redirect para uma URL pré-assinada de GET de curta duração: mantém a API fora do caminho dos dados e combina com o diagrama, preservando um ponto de autorização. A Option B é o plano B se seguir redirects se mostrar pouco confiável para o player ou para os testes ponta a ponta.
 **Libraries:** —
 
 ### phase-03-videos/TD-07
 
-**Recommendation:** Status enum + failure reason: it reflects the required lifecycle in the DB with the minimum schema and keeps retry policy (attempts/backoff) in the queue chosen in TD-01. Attempt and backoff values are plan-level parameters.
+**Recommendation:** Enum de status + motivo da falha: reflete o ciclo de vida exigido no banco com o mínimo de schema e mantém a política de retry (tentativas/backoff) na fila escolhida no TD-01. Os valores de tentativas e backoff são parâmetros do plano.
 **Libraries:** —
 
 ### phase-03-videos/TD-08
 
-**Recommendation:** One private bucket with keys based on the internal UUID (never the public ID or title, so renaming never moves objects). Choose Option B only if thumbnails must be served unsigned in listings; that need belongs to later phases and can be added by a new bucket without moving videos.
+**Recommendation:** Um bucket privado com chaves baseadas no UUID interno (nunca no ID público nem no título, para que renomear nunca mova objetos). Escolha a Option B apenas se os thumbnails precisarem ser servidos sem assinatura nas listagens; essa necessidade pertence a fases posteriores e pode ser atendida criando um novo bucket sem mover vídeos.
 **Libraries:** —
 
 ### phase-03-videos/TD-09
 
-**Recommendation:** AWS SDK v3 against the real S3 API so storage is replaceable by configuration, selecting the local server by verifying multipart, presigned range reads and CORS against a short compatibility check during `plan-resolve`. Because the statement names MinIO, **confirm explicitly** whether a substitute server is acceptable.
+**Recommendation:** AWS SDK v3 contra a API S3 real, para que o storage seja substituível por configuração, selecionando o servidor local por uma checagem curta de compatibilidade (multipart, leituras com range em URLs pré-assinadas e CORS) durante o `plan-resolve`. Como o enunciado cita MinIO, **confirme explicitamente** se um servidor substituto é aceitável.
 **Libraries:** —
 
 ## Inherited Decisions Detail
@@ -277,18 +277,18 @@ _None._
 
 | Artifact type | Required layers |
 |---------------|-----------------|
-| Entity (`*.entity.ts`) | Integration: constraints, defaults, `select: false` |
-| Service with branching + DB | Unit: branch logic (mock repo) + Integration: DB contract |
-| Service with DB only (no branching) | Integration: DB contract |
-| Service with configured lib (JWT, cache) | Unit: real lib with test config |
-| Service with side-effect dep (email, storage) | Integration: real capture service (Mailpit) or local adapter |
-| Module with configured imports | Unit: compilation test |
-| Controller | E2E only — no unit tests |
-| DTO | E2E: one validation wiring test per endpoint |
-| Guard (delegates to service for business logic) | E2E + Unit if complex internal logic |
-| Guard (simple, delegates to Passport) | E2E only |
+| Entity (`*.entity.ts`) | Integração: constraints, defaults, `select: false` |
+| Service com branching + DB | Unit: lógica de branches (repo mockado) + Integração: contrato com o DB |
+| Service só com DB (sem branching) | Integração: contrato com o DB |
+| Service com lib configurada (JWT, cache) | Unit: lib real com config de teste |
+| Service com dependência de efeito colateral (email, storage) | Integração: serviço de captura real (Mailpit) ou adapter local |
+| Module com imports configurados | Unit: teste de compilação |
+| Controller | Somente E2E — sem testes unitários |
+| DTO | E2E: um teste de wiring de validação por endpoint |
+| Guard (delega regra de negócio a um service) | E2E + Unit se houver lógica interna complexa |
+| Guard (simples, delega ao Passport) | Somente E2E |
 | Strategy (Passport) | E2E via guard |
-| Pipe (custom transformation/validation) | Unit |
-| Interceptor (response transform, logging) | Unit and/or E2E |
+| Pipe (transformação/validação customizada) | Unit |
+| Interceptor (transformação de resposta, logging) | Unit e/ou E2E |
 | Exception Filter | Unit + E2E |
 | Middleware | E2E |
