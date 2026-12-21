@@ -3,7 +3,7 @@ kind: phase
 name: phase-03-videos
 sources_mtime:
   docs/project-plan.md: "2026-12-21T15:31:27-03:00"
-  docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-21T16:46:34-03:00"
+  docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-21T17:42:22-03:00"
   docs/decisions/technical-decisions-openapi-docs-nestjs.md: "2026-12-21T15:31:27-03:00"
   docs/phases/phase-01-configuracao-base/context.md: "2026-12-21T15:31:27-03:00"
   docs/phases/phase-02-auth/context.md: "2026-12-21T15:31:27-03:00"
@@ -53,6 +53,8 @@ sources_mtime:
 | phase-03-videos/TD-07 | phase | Backend | Video Status Lifecycle and Failure Handling | decided | A (Status enum + `failure_reason`; queue handles retries) | — |
 | phase-03-videos/TD-08 | phase | Backend | Storage Layout — Buckets and Object Keys | decided | A (One private bucket, UUID-based prefixed keys) | — |
 | phase-03-videos/TD-09 | phase | Backend | S3 Client Library and Local Storage Server | decided | A (AWS SDK v3 + RustFS as the local S3-compatible server) | — |
+|     └─ Last revision: 2026-12-21 — Compatibilidade do RustFS verificada (18/18 em teste descartável contra a imagem… | | | | | | |
+| phase-03-videos/TD-10 | phase | Backend | Abandoned Upload Cleanup (incomplete multiparts, stale drafts) | decided | A (Bucket lifecycle rule with `AbortIncompleteMultipartUpload`) | — |
 
 _Source files:_
 
@@ -64,8 +66,8 @@ _Source files:_
 |-----------------------------------|------------|
 | Serviço de armazenamento de arquivos (vídeos e thumbnails) | phase-03-videos/TD-08, phase-03-videos/TD-09 |
 | Serviço de processamento em segundo plano (filas) | phase-03-videos/TD-01, phase-03-videos/TD-04 |
-| Upload de vídeos com suporte a arquivos de até 10GB sem impacto na performance | phase-03-videos/TD-02 |
-| Pré-cadastro automático do vídeo como rascunho ao iniciar o upload | phase-03-videos/TD-02, phase-03-videos/TD-07 |
+| Upload de vídeos com suporte a arquivos de até 10GB sem impacto na performance | phase-03-videos/TD-02, phase-03-videos/TD-10 |
+| Pré-cadastro automático do vídeo como rascunho ao iniciar o upload | phase-03-videos/TD-02, phase-03-videos/TD-07, phase-03-videos/TD-10 |
 | Processamento automático do vídeo após upload (extração de duração e metadados) | phase-03-videos/TD-03, phase-03-videos/TD-04, phase-03-videos/TD-07 |
 | Geração automática de thumbnail a partir de um frame do vídeo | phase-03-videos/TD-04 |
 | URL única por vídeo, sem conflito com outros vídeos | phase-03-videos/TD-05 |
@@ -117,6 +119,14 @@ _Source files:_
 ### phase-03-videos/TD-09
 
 **Recommendation:** AWS SDK v3 contra a API S3 real, para que o storage seja substituível por configuração, selecionando o servidor local por uma checagem curta de compatibilidade (multipart, leituras com range em URLs pré-assinadas e CORS) durante o `plan-resolve`. Como o enunciado cita MinIO, **confirme explicitamente** se um servidor substituto é aceitável.
+**Libraries:** —
+
+**Revisions:**
+- 2026-12-21 — Compatibilidade do RustFS verificada (18/18 em teste descartável contra a imagem `rustfs/rustfs:latest`): multipart com URLs pré-assinadas por parte, CORS com `ExposeHeaders: ETag`, `Range` em GET pré-assinado (206 + `Content-Range`), `ResponseContentDisposition=attachment`, `PutBucketLifecycleConfiguration` aceito e devolvido, e `ffprobe`/thumbnail do FFmpeg lendo direto de URL pré-assinada (MP4 com `moov` no fim). Exigência descoberta: o `S3Client` precisa de `requestChecksumCalculation: 'WHEN_REQUIRED'` (e `responseChecksumValidation: 'WHEN_REQUIRED'`); sem isso a URL de `UploadPart` leva `x-amz-checksum-crc32` e o servidor responde 400 `BadDigest`. Não coberto: arquivo de 10GB, limite de 10.000 partes, expiração real da regra de lifecycle e endpoint de storage alcançável por cliente fora do Docker. Rationale: verificação exigida pela recomendação deste TD e pelo TD-04; a Option A segue válida.
+
+### phase-03-videos/TD-10
+
+**Recommendation:** Regra de lifecycle do bucket: usa o mecanismo nativo do S3 para o que é custo de storage (as partes órfãs), sem código novo, e deixa a linha `draft` para a Fase 04, que é dona da gestão de vídeos; a expiração real precisa ser coberta por teste de integração ou documentada como não exercitada.
 **Libraries:** —
 
 ## Inherited Decisions Detail

@@ -289,6 +289,40 @@ _Subprojects in scope:_
 
 **Decision:** A (AWS SDK v3 + RustFS as the local S3-compatible server)
 
+**Revisions:**
+- 2026-12-21 — Compatibilidade do RustFS verificada (18/18 em teste descartável contra a imagem `rustfs/rustfs:latest`): multipart com URLs pré-assinadas por parte, CORS com `ExposeHeaders: ETag`, `Range` em GET pré-assinado (206 + `Content-Range`), `ResponseContentDisposition=attachment`, `PutBucketLifecycleConfiguration` aceito e devolvido, e `ffprobe`/thumbnail do FFmpeg lendo direto de URL pré-assinada (MP4 com `moov` no fim). Exigência descoberta: o `S3Client` precisa de `requestChecksumCalculation: 'WHEN_REQUIRED'` (e `responseChecksumValidation: 'WHEN_REQUIRED'`); sem isso a URL de `UploadPart` leva `x-amz-checksum-crc32` e o servidor responde 400 `BadDigest`. Não coberto: arquivo de 10GB, limite de 10.000 partes, expiração real da regra de lifecycle e endpoint de storage alcançável por cliente fora do Docker. Rationale: verificação exigida pela recomendação deste TD e pelo TD-04; a Option A segue válida.
+
+---
+
+## TD-10: Abandoned Upload Cleanup (incomplete multiparts and stale drafts)
+
+**Scope:** Backend
+
+**Capability:** Upload de vídeos com suporte a arquivos de até 10GB sem impacto na performance; Pré-cadastro automático do vídeo como rascunho ao iniciar o upload
+
+**Context:** O TD-02 faz o cliente enviar as partes direto ao storage e só a chamada "complete" dispara o processamento (TD-03). Se o cliente desistir antes disso, as partes já enviadas ficam órfãs no storage (e ocupam espaço, até 10GB por upload) e a linha `draft` continua no banco (TD-07). O TD-02 deixou em aberto o mecanismo e o prazo de expiração. Teste feito no RustFS durante a validação: `PutBucketLifecycleConfiguration` com `AbortIncompleteMultipartUpload` é aceito e devolvido por `GetBucketLifecycleConfiguration`; a **expiração efetiva não foi exercitada**, porque o prazo mínimo é de dias.
+
+**Options:**
+
+### Option A: Regra de lifecycle do bucket (`AbortIncompleteMultipartUpload`)
+- O bucket recebe uma regra que aborta multipart uploads incompletos após N dias (ex.: 2), aplicada na criação do bucket (`PutBucketLifecycleConfiguration`). Nenhum código de limpeza na API. A linha `draft` no banco permanece até a Fase 04, que trata gestão e remoção de vídeos.
+- **Pros:** sem código nem agendamento a manter; é o mecanismo nativo do S3, então vale igual em produção; libera o espaço das partes órfãs sem a API participar.
+- **Cons:** o prazo é em dias, não em horas; linhas `draft` órfãs acumulam no banco até a Fase 04; depende de o servidor local honrar a regra (aceita no RustFS, expiração não exercitada).
+
+### Option B: Job agendado na API/worker
+- Uma tarefa periódica busca rascunhos expirados, aborta o multipart no storage e remove a linha ou a marca como `error`.
+- **Pros:** limpa banco e storage juntos; prazo e política totalmente sob controle do código.
+- **Cons:** código e agendamento a mais (scheduler, idempotência, concorrência entre instâncias); superfície de teste maior; mistura uma regra de ciclo de vida de vídeos que a Fase 04 vai redefinir.
+
+### Option C: Não limpar nesta fase
+- Registra como risco conhecido e trata em fase posterior.
+- **Pros:** zero trabalho agora.
+- **Cons:** o storage acumula partes órfãs sem limite, o que é um risco real com arquivos de até 10GB.
+
+**Recommendation:** Option A — usa o mecanismo nativo do S3 para o que é custo de storage (as partes órfãs), sem código novo, e deixa a linha `draft` para a Fase 04, que é dona da gestão de vídeos; a expiração real precisa ser coberta por teste de integração ou documentada como não exercitada.
+
+**Decision:** A (Regra de lifecycle do bucket com `AbortIncompleteMultipartUpload`)
+
 ---
 
 ## Decisions Summary
@@ -304,10 +338,11 @@ _Subprojects in scope:_
 | TD-07 | Backend | Video Status Lifecycle and Failure Handling | A (Status enum + failure reason; queue retries) | **A (Status enum + `failure_reason`; queue handles retries)** |
 | TD-08 | Backend | Storage Layout — Buckets and Object Keys | A (One private bucket, UUID-based prefixed keys) | **A (One private bucket, UUID-based prefixed keys)** |
 | TD-09 | Backend | S3 Client Library and Local Storage Server | A (AWS SDK v3 + maintained S3-compatible server) | **A (AWS SDK v3 + RustFS as the local S3-compatible server)** |
+| TD-10 | Backend | Abandoned Upload Cleanup | A (Bucket lifecycle rule) | **A (Bucket lifecycle rule with `AbortIncompleteMultipartUpload`)** |
 
 ## Dependências entre decisões
 
-- O TD-03 depende do TD-01 e do TD-02; o TD-04 depende do TD-01; o TD-06 depende do TD-08; o TD-07 depende do TD-01 e do TD-03.
+- O TD-03 depende do TD-01 e do TD-02; o TD-04 depende do TD-01; o TD-06 depende do TD-08; o TD-07 depende do TD-01 e do TD-03; o TD-10 depende do TD-02 (multipart), do TD-07 (status `draft`) e do TD-09 (servidor que precisa honrar a regra de lifecycle).
 - O TD-02 e o TD-06 exigem um **endpoint de storage alcançável pelo cliente**, distinto do hostname interno do Compose; o TD-09 é o dono dessa configuração.
 
 ## Itens a verificar no `plan-resolve`
