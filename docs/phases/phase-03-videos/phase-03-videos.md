@@ -260,7 +260,7 @@ _(empty — Infra)_
 **Description:** Expõe o início do upload (pré-cadastro do rascunho e URLs de parte) ao cliente autenticado.
 
 **Route:** POST /videos
-**Test Specs:** _pending /plan-test-specs_
+**Test Specs:** see `nestjs-project/specs/videos-initiate-upload.plan.md`
 **Authorization:** Authenticated
 
 **Technical actions:**
@@ -290,7 +290,7 @@ _(empty — E2E scenarios live in /plan-test-specs spec)_
 **Description:** Expõe a conclusão do upload, que dispara o processamento em segundo plano.
 
 **Route:** POST /videos/:id/complete
-**Test Specs:** _pending /plan-test-specs_
+**Test Specs:** see `nestjs-project/specs/videos-complete-upload.plan.md`
 **Authorization:** Owner
 
 **Technical actions:**
@@ -319,7 +319,7 @@ _(empty — E2E scenarios live in /plan-test-specs spec)_
 **Description:** Expõe detalhes e status do vídeo, usado para acompanhar `processing → ready/error` e ler os metadados extraídos.
 
 **Route:** GET /videos/:publicId
-**Test Specs:** _pending /plan-test-specs_
+**Test Specs:** see `nestjs-project/specs/videos-detail.plan.md`
 **Authorization:** Anonymous (somente `ready`), Owner (qualquer status)
 
 **Technical actions:**
@@ -347,7 +347,7 @@ _(empty — E2E scenarios live in /plan-test-specs spec)_
 **Description:** Expõe a reprodução por streaming, o download e o thumbnail por redirecionamento para URLs pré-assinadas de curta duração.
 
 **Route:** GET /videos/:publicId/{stream,download,thumbnail}
-**Test Specs:** _pending /plan-test-specs_
+**Test Specs:** see `nestjs-project/specs/videos-media-redirects.plan.md`
 **Authorization:** Anonymous (somente `ready`), Owner (`ready`; 409 nos demais)
 
 **Technical actions:**
