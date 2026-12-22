@@ -1,7 +1,7 @@
 import { generatePublicId } from './public-id.util';
 
 describe('generatePublicId', () => {
-  const sample = Array.from({ length: 10_000 }, () => generatePublicId());
+  const sample = Array.from({ length: 100_000 }, () => generatePublicId());
 
   it('should generate 11 base62 characters', () => {
     for (const id of sample) {

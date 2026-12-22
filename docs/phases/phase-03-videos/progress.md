@@ -134,3 +134,11 @@
 - **Status:** completed
 - **Tests:** no tests (documentation); documented commands executed
 - **Observations:** none
+
+### Closing review (acceptance criteria)
+
+- SI-03.5: the collision sample now has 100,000 ids, as the criterion asks.
+- SI-03.15: verified by hand — the worker was stopped (exit 0) with 33 videos still `processing`; after restarting, all 40 reached `ready`.
+- 10 GiB upload: not exercised, by the owner's decision. Covered by the design (direct multipart to storage) and by the part-count test (160 parts).
+- Added `library-refs.md` (without Context7, which was unavailable).
+
