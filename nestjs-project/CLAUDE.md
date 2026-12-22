@@ -13,6 +13,8 @@ docker compose ps   # all services must show status "running"
 Then verify each infrastructure service is actually ready to accept connections — not just running:
 
 - **PostgreSQL:** `docker compose exec db pg_isready -U streamtube` — expect `accepting connections`
+- **Redis:** `docker compose exec redis redis-cli ping` — expect `PONG`
+- **RustFS:** `curl http://localhost:9000/health` — expect `200`
 
 Only start the NestJS dev server (`npm run start:dev`) when the user **explicitly** asks to run the application — never as part of "start the environment".
 
@@ -34,6 +36,10 @@ docker compose exec nestjs-api npm run start:dev
 Services:
 - `nestjs-api` — NestJS API, port `3000`
 - `db` — PostgreSQL 17, port `5432`, database `streamtube`, user/password `streamtube`
+- `mailpit` — SMTP `1025`, web UI `8025`
+- `redis` — Redis 7 for the BullMQ queue, not published to the host
+- `rustfs` — S3-compatible storage, API `9000`, console `9001`
+- `video-worker` — standalone Nest app (no HTTP) that processes videos with FFmpeg
 
 All verification and teardown commands run on the **host machine**:
 
@@ -159,3 +165,64 @@ NestJS with standard module structure. Source lives in `src/`, compiled output i
 ## REST Conventions
 
 This is a RESTful API. All endpoints must follow standard REST conventions — correct HTTP methods, proper status codes, plural resource nouns, and consistent URL structure. Details are enforced via rules on controller files.
+
+## Videos Module
+
+Source: `src/videos/` (API), `src/storage/` (S3 access), `src/worker/` (processing). The video file never passes through the API: the client sends parts straight to the storage with pre-signed URLs.
+
+### Endpoints
+
+| Endpoint | Access | Result |
+|----------|--------|--------|
+| `POST /videos` | authenticated | 201 draft + pre-signed `UploadPart` URLs |
+| `POST /videos/:id/complete` | owner | 202, processing queued |
+| `GET /videos/:publicId` | public when `ready`; owner any status | details and status |
+| `GET /videos/:publicId/stream` | public when `ready` | 302 to a pre-signed URL (supports `Range`) |
+| `GET /videos/:publicId/download` | public when `ready` | 302, `Content-Disposition: attachment` |
+| `GET /videos/:publicId/thumbnail` | public when `ready` | 302 to the JPEG |
+
+On the media endpoints the owner gets `409` for a video that is not `ready`; everyone else gets `404`. The public reads allow 300 requests/min (the global limit is 10).
+
+### Status cycle
+
+`draft` → `processing` (on complete) → `ready`, or `error` with `failureReason` after the last failed attempt.
+
+### Error codes
+
+`VALIDATION_ERROR` (400), `VIDEO_ACCESS_DENIED` (403), `VIDEO_NOT_FOUND` (404), `VIDEO_NOT_READY` (409), `INVALID_UPLOAD_STATE` (409), `VIDEO_TOO_LARGE` (413), `UNSUPPORTED_VIDEO_TYPE` (415), `INCOMPLETE_UPLOAD` (422), `PUBLIC_ID_GENERATION_FAILED` (500), `STORAGE_UNAVAILABLE` (503).
+
+### Fixed parameters
+
+- Part size 64 MiB; maximum file size 10 GiB; accepted types: MP4, WebM, QuickTime, Matroska
+- Part URLs expire in 12 h, client GET URLs in 5 min
+- Incomplete multipart uploads are aborted after 2 days (bucket lifecycle rule)
+- Processing: 3 attempts, exponential backoff starting at 5 s
+- The `S3Client` must use `requestChecksumCalculation: 'WHEN_REQUIRED'` and `responseChecksumValidation: 'WHEN_REQUIRED'`, otherwise part uploads fail with `400 BadDigest`
+- FFmpeg reads uploads with protocol and demuxer whitelists; keep them, the input is untrusted
+
+### Environment variables
+
+See `.env.example`: `STORAGE_*`, `REDIS_HOST`, `REDIS_PORT`, `QUEUE_*`, `FFMPEG_TIMEOUT_MS`. `FFMPEG_PATH` and `FFPROBE_PATH` come from `Dockerfile.dev`.
+
+### Running the worker
+
+```bash
+# Host: the service starts it from source with ts-node
+docker compose up -d video-worker
+docker compose logs -f video-worker
+
+# The worker does not watch files: restart it after changing its code
+docker compose restart video-worker
+
+# Compiled build (production-like), inside a container
+npm run build && npm run start:worker
+```
+
+The e2e suite `test/videos-pipeline.e2e-spec.ts` needs `video-worker` running. Other suites use `QUEUE_PREFIX=bull-test` so the worker does not consume their jobs.
+
+### Known limitations
+
+- A 10 GiB upload and the real expiration of the lifecycle rule have not been exercised
+- `STORAGE_PUBLIC_ENDPOINT` must be reachable by the client: the default `http://rustfs:9000` only works inside the Compose network (use the host address to upload from your machine)
+- An assembled object whose size differs from the declared one is left in the bucket
+
