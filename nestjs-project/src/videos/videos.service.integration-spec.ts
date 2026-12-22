@@ -40,6 +40,9 @@ describe('VideosService (integration)', () => {
     // Pre-signed URLs are consumed from inside the Compose network here.
     process.env.STORAGE_PUBLIC_ENDPOINT = process.env.STORAGE_ENDPOINT;
 
+    // Keeps the running video-worker from consuming the jobs of this suite.
+    process.env.QUEUE_PREFIX = 'bull-test';
+
     module = await Test.createTestingModule({
       imports: [
         ConfigModule.forRoot({

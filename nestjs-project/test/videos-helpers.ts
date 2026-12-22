@@ -21,7 +21,11 @@ export interface VideosTestContext {
   ) => Promise<{ userId: string; channelId: string; token: string }>;
 }
 
-export async function createVideosTestContext(): Promise<VideosTestContext> {
+export async function createVideosTestContext(
+  // Keeps the running video-worker from consuming the jobs of the tests.
+  queuePrefix = 'bull-test',
+): Promise<VideosTestContext> {
+  process.env.QUEUE_PREFIX = queuePrefix;
   // Pre-signed URLs are consumed from inside the Compose network here.
   process.env.STORAGE_PUBLIC_ENDPOINT = process.env.STORAGE_ENDPOINT;
 

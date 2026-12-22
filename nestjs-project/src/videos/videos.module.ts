@@ -23,6 +23,7 @@ import { VideosService } from './videos.service';
       imports: [ConfigModule.forFeature(queueConfig)],
       inject: [queueConfig.KEY],
       useFactory: (queue: ConfigType<typeof queueConfig>) => ({
+        prefix: queue.prefix,
         connection: {
           host: queue.host,
           port: queue.port,

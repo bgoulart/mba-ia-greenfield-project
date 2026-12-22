@@ -24,6 +24,12 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.dev
+    # Runs from source: a build here would clash with the API over dist/.
+    # Invoked without npm so that node receives SIGTERM.
+    command: ["node", "-r", "ts-node/register", "-r", "tsconfig-paths/register", "src/worker/main.ts"]
+    # Time for the job in progress to finish before SIGKILL.
+    stop_grace_period: 2m
+    restart: unless-stopped
     volumes:
       - .:/home/node/app
     environment:

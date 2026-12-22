@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 14/18 completed
+**SIs:** 15/18 completed
 
 ### SI-03.1 — Infra: dependências e configuração de storage/fila
 - **Status:** completed
@@ -109,9 +109,12 @@
   - Only FFmpeg errors reach `failure_reason`; other failures get a generic message.
 
 ### SI-03.15 — Bootstrap do worker standalone
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 87 passing in `src/worker`, `src/videos` and env validation; 19 video e2e (tsc and lint clean)
+- **Observations:**
+  - Compose runs the worker from source with ts-node (a build would clash with the API over `dist/`); `start:worker` still runs `dist/worker/main`.
+  - New `QUEUE_PREFIX`: tests use `bull-test` so the running worker does not consume their jobs. This also covers the SI-03.7 note about obliterating the dev queue.
+  - Clean stop verified (exit 0); resuming a job interrupted mid-processing was not exercised.
 
 ### SI-03.16 — Documentação OpenAPI do módulo videos
 - **Status:** pending
