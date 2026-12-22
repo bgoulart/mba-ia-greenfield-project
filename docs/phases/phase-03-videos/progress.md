@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 9/18 completed
+**SIs:** 10/18 completed
 
 ### SI-03.1 — Infra: dependências e configuração de storage/fila
 - **Status:** completed
@@ -78,8 +78,8 @@
   - Shared e2e setup in `test/videos-helpers.ts`.
 
 ### SI-03.10 — Endpoint POST /videos/:id/complete
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** 5 e2e passing (tsc and lint clean)
 - **Observations:** none
 
 ### SI-03.11 — Endpoint GET /videos/:publicId
