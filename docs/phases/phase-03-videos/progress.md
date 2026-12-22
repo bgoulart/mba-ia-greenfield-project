@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 16/18 completed
+**SIs:** 17/18 completed
 
 ### SI-03.1 — Infra: dependências e configuração de storage/fila
 - **Status:** completed
@@ -123,9 +123,12 @@
   - Pre-existing gap: `openapi:export` runs without the Swagger CLI plugin, so request DTO schemas are empty in `openapi.json` (auth and videos). Follow-up task.
 
 ### SI-03.17 — Teste de fluxo completo com infra real
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 2 pipeline e2e passing with the real worker; full e2e 73/73 twice
+- **Observations:**
+  - `test/jest-e2e.json` now sets `maxWorkers: 1`: the suites share the database and `npm run test:e2e` failed when run in parallel.
+  - The pipeline suite requires the `video-worker` container to be running.
+  - Real lifecycle expiration and a 10 GiB file are not exercised.
 
 ### SI-03.18 — Documentação do módulo e CLAUDE.md
 - **Status:** pending
