@@ -8,7 +8,7 @@ import { ChannelsService } from '../channels/channels.service';
 import queueConfig from '../config/queue.config';
 import storageConfig from '../config/storage.config';
 import { StorageService, type UploadedPart } from '../storage/storage.service';
-import { videoSourceKey } from '../storage/video-keys';
+import { videoSourceKey, videoThumbnailKey } from '../storage/video-keys';
 import type { CompleteUploadDto } from './dto/complete-upload.dto';
 import type { InitiateUploadDto } from './dto/initiate-upload.dto';
 import { Video, VideoStatus } from './entities/video.entity';
@@ -20,6 +20,7 @@ import {
   UnsupportedVideoTypeException,
   VideoAccessDeniedException,
   VideoNotFoundException,
+  VideoNotReadyException,
   VideoTooLargeException,
 } from './exceptions/video.exceptions';
 import { generatePublicId } from './public-id.util';
@@ -33,6 +34,7 @@ import {
   INVALID_PARTS_ERRORS,
   MAX_VIDEO_SIZE_BYTES,
   PUBLIC_ID_MAX_ATTEMPTS,
+  VIDEO_FILE_EXTENSIONS,
 } from './videos.constants';
 
 const PG_UNIQUE_VIOLATION = '23505';
@@ -134,6 +136,55 @@ export class VideosService {
       publicId: video.public_id,
       status: VideoStatus.PROCESSING,
     };
+  }
+
+  /**
+   * Everybody sees ready videos. The owner is told the status of the others,
+   * which do not exist for anyone else.
+   */
+  async findByPublicIdForViewer(
+    publicId: string,
+    viewerUserId?: string,
+  ): Promise<Video> {
+    const video = await this.videoRepository.findOne({
+      where: { public_id: publicId },
+      relations: { channel: true },
+    });
+    if (!video) {
+      throw new VideoNotFoundException();
+    }
+    if (video.status === VideoStatus.READY) {
+      return video;
+    }
+    if (viewerUserId && video.channel.user_id === viewerUserId) {
+      throw new VideoNotReadyException(video.status);
+    }
+    throw new VideoNotFoundException();
+  }
+
+  async getStreamUrl(publicId: string, viewerUserId?: string): Promise<string> {
+    const video = await this.findByPublicIdForViewer(publicId, viewerUserId);
+    return this.storageService.presignGetObject(videoSourceKey(video.id));
+  }
+
+  async getDownloadUrl(
+    publicId: string,
+    viewerUserId?: string,
+  ): Promise<string> {
+    const video = await this.findByPublicIdForViewer(publicId, viewerUserId);
+    const extension = VIDEO_FILE_EXTENSIONS[video.mime_type];
+    return this.storageService.presignGetObject(videoSourceKey(video.id), {
+      disposition: 'attachment',
+      filename: `${video.title}.${extension}`,
+    });
+  }
+
+  async getThumbnailUrl(
+    publicId: string,
+    viewerUserId?: string,
+  ): Promise<string> {
+    const video = await this.findByPublicIdForViewer(publicId, viewerUserId);
+    return this.storageService.presignGetObject(videoThumbnailKey(video.id));
   }
 
   /** Completes the multipart upload and returns the size of the object. */

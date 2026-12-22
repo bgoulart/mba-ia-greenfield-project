@@ -10,6 +10,7 @@ import {
   UnsupportedVideoTypeException,
   VideoAccessDeniedException,
   VideoNotFoundException,
+  VideoNotReadyException,
   VideoTooLargeException,
 } from './exceptions/video.exceptions';
 import { VideosService } from './videos.service';
@@ -39,6 +40,7 @@ describe('VideosService', () => {
     presignUploadPart: jest.fn(),
     completeMultipartUpload: jest.fn(),
     headObject: jest.fn(),
+    presignGetObject: jest.fn(),
   };
   let service: VideosService;
 
@@ -241,6 +243,79 @@ describe('VideosService', () => {
         status: VideoStatus.DRAFT,
         upload_id: 'upload-id',
       });
+    });
+  });
+
+  describe('access rules', () => {
+    const videoWith = (status: VideoStatus) => ({
+      id: 'video-id',
+      status,
+      title: 'My video',
+      mime_type: 'video/quicktime',
+      channel: { user_id: 'owner-id' },
+    });
+    const viewers = [undefined, 'other-id', 'owner-id'];
+
+    it.each(viewers)('should resolve a ready video for %s', async (viewer) => {
+      repository.findOne.mockResolvedValue(videoWith(VideoStatus.READY));
+
+      await expect(
+        service.findByPublicIdForViewer('public-id', viewer),
+      ).resolves.toMatchObject({ id: 'video-id' });
+    });
+
+    const unready = [
+      VideoStatus.DRAFT,
+      VideoStatus.PROCESSING,
+      VideoStatus.ERROR,
+    ];
+
+    it.each(unready)('should hide a %s video from others', async (status) => {
+      repository.findOne.mockResolvedValue(videoWith(status));
+
+      for (const viewer of [undefined, 'other-id']) {
+        await expect(
+          service.findByPublicIdForViewer('public-id', viewer),
+        ).rejects.toThrow(VideoNotFoundException);
+      }
+    });
+
+    it.each(unready)('should tell the owner it is %s', async (status) => {
+      repository.findOne.mockResolvedValue(videoWith(status));
+
+      const promise = service.findByPublicIdForViewer('public-id', 'owner-id');
+
+      await expect(promise).rejects.toThrow(VideoNotReadyException);
+      await expect(promise).rejects.toThrow(status);
+    });
+
+    it.each(viewers)('should not find an unknown id for %s', async (viewer) => {
+      repository.findOne.mockResolvedValue(null);
+
+      await expect(
+        service.findByPublicIdForViewer('missing', viewer),
+      ).rejects.toThrow(VideoNotFoundException);
+    });
+
+    it('should sign the download as an attachment named after it', async () => {
+      repository.findOne.mockResolvedValue(videoWith(VideoStatus.READY));
+
+      await service.getDownloadUrl('public-id');
+
+      expect(storage.presignGetObject).toHaveBeenCalledWith(
+        'videos/video-id/source',
+        { disposition: 'attachment', filename: 'My video.mov' },
+      );
+    });
+
+    it('should sign the thumbnail key', async () => {
+      repository.findOne.mockResolvedValue(videoWith(VideoStatus.READY));
+
+      await service.getThumbnailUrl('public-id');
+
+      expect(storage.presignGetObject).toHaveBeenCalledWith(
+        'videos/video-id/thumbnail.jpg',
+      );
     });
   });
 });

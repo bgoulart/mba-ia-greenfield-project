@@ -59,3 +59,9 @@ export class IncompleteUploadException extends DomainException {
     );
   }
 }
+
+export class VideoNotReadyException extends DomainException {
+  constructor(status: string) {
+    super('VIDEO_NOT_READY', 409, `Video is not ready (status: ${status})`);
+  }
+}

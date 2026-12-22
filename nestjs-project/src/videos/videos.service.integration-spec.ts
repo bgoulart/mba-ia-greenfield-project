@@ -171,4 +171,45 @@ describe('VideosService (integration)', () => {
       ).rejects.toThrow(IncompleteUploadException);
     });
   });
+
+  describe('media URLs', () => {
+    async function createReadyVideo(): Promise<string> {
+      const { id, publicId, parts } = await service.initiateUpload(userId, {
+        title: 'My video',
+        mimeType: 'video/mp4',
+        sizeBytes: 1024,
+      });
+      const response = await fetch(parts[0].url, {
+        method: 'PUT',
+        body: new Uint8Array(1024),
+      });
+      await service.completeUpload(userId, id, {
+        parts: [
+          { partNumber: 1, etag: response.headers.get('etag') as string },
+        ],
+      });
+      await dataSource
+        .getRepository(Video)
+        .update(id, { status: VideoStatus.READY });
+      return publicId;
+    }
+
+    it('should return a stream URL that answers Range requests', async () => {
+      const url = await service.getStreamUrl(await createReadyVideo());
+
+      const response = await fetch(url, { headers: { Range: 'bytes=0-99' } });
+
+      expect(response.status).toBe(206);
+    });
+
+    it('should return a download URL sent as an attachment', async () => {
+      const url = await service.getDownloadUrl(await createReadyVideo());
+
+      const response = await fetch(url, { headers: { Range: 'bytes=0-0' } });
+
+      expect(response.headers.get('content-disposition')).toContain(
+        'attachment',
+      );
+    });
+  });
 });

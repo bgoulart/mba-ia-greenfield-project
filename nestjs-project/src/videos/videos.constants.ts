@@ -26,3 +26,10 @@ export const INVALID_PARTS_ERRORS: readonly string[] = [
   'EntityTooSmall',
   'NoSuchUpload',
 ];
+
+export const VIDEO_FILE_EXTENSIONS: Readonly<Record<string, string>> = {
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+  'video/quicktime': 'mov',
+  'video/x-matroska': 'mkv',
+};

@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 7/18 completed
+**SIs:** 8/18 completed
 
 ### SI-03.1 — Infra: dependências e configuração de storage/fila
 - **Status:** completed
@@ -64,9 +64,11 @@
   - The integration test obliterates the `video-processing` queue in the dev Redis. Revisit in SI-03.15, when the worker consumes that queue while tests run.
 
 ### SI-03.8 — Regras de acesso e URLs de mídia (público x dono)
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 52 passing in `src/videos` + `OptionalJwtAuthGuard` (tsc and lint clean)
+- **Observations:**
+  - Download file name is the video title plus an extension derived from the MIME type.
+  - The global `ThrottlerGuard` (10 requests/min) will apply to the video endpoints; review it in SI-03.9 to SI-03.12.
 
 ### SI-03.9 — Endpoint POST /videos
 - **Status:** pending
