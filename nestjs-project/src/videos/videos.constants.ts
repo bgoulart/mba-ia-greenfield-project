@@ -33,3 +33,11 @@ export const VIDEO_FILE_EXTENSIONS: Readonly<Record<string, string>> = {
   'video/quicktime': 'mov',
   'video/x-matroska': 'mkv',
 };
+
+/**
+ * Watching takes several requests per page, far above the global limit of 10
+ * per minute meant for authentication.
+ */
+export const PUBLIC_READ_THROTTLE = {
+  default: { limit: 300, ttl: 60_000 },
+};

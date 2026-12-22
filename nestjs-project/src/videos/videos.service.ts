@@ -138,11 +138,8 @@ export class VideosService {
     };
   }
 
-  /**
-   * Everybody sees ready videos. The owner is told the status of the others,
-   * which do not exist for anyone else.
-   */
-  async findByPublicIdForViewer(
+  /** Details and status: the owner sees any status, others only ready. */
+  async findVisibleByPublicId(
     publicId: string,
     viewerUserId?: string,
   ): Promise<Video> {
@@ -150,16 +147,26 @@ export class VideosService {
       where: { public_id: publicId },
       relations: { channel: true },
     });
-    if (!video) {
+    const isOwner = !!viewerUserId && video?.channel.user_id === viewerUserId;
+    if (!video || (video.status !== VideoStatus.READY && !isOwner)) {
       throw new VideoNotFoundException();
     }
-    if (video.status === VideoStatus.READY) {
-      return video;
-    }
-    if (viewerUserId && video.channel.user_id === viewerUserId) {
+    return video;
+  }
+
+  /**
+   * Media access: only ready videos can be delivered. The owner is told the
+   * status of the others, which do not exist for anyone else.
+   */
+  async findByPublicIdForViewer(
+    publicId: string,
+    viewerUserId?: string,
+  ): Promise<Video> {
+    const video = await this.findVisibleByPublicId(publicId, viewerUserId);
+    if (video.status !== VideoStatus.READY) {
       throw new VideoNotReadyException(video.status);
     }
-    throw new VideoNotFoundException();
+    return video;
   }
 
   async getStreamUrl(publicId: string, viewerUserId?: string): Promise<string> {

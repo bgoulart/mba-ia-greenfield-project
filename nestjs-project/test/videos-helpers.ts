@@ -9,6 +9,8 @@ import { DomainExceptionFilter } from '../src/common/filters/domain-exception.fi
 import { ValidationExceptionFilter } from '../src/common/filters/validation-exception.filter';
 import { cleanAllTables } from '../src/test/create-test-data-source';
 import { UsersService } from '../src/users/users.service';
+import { Video } from '../src/videos/entities/video.entity';
+import { generatePublicId } from '../src/videos/public-id.util';
 
 export interface VideosTestContext {
   app: INestApplication<App>;
@@ -66,4 +68,19 @@ export async function createVideosTestContext(): Promise<VideosTestContext> {
       return { userId: user.id, channelId: channel.id, token };
     },
   };
+}
+
+export async function seedVideo(
+  { dataSource }: VideosTestContext,
+  channelId: string,
+  overrides: Partial<Video> = {},
+): Promise<Video> {
+  return dataSource.getRepository(Video).save({
+    public_id: generatePublicId(),
+    channel_id: channelId,
+    title: 'Seeded video',
+    mime_type: 'video/mp4',
+    size_bytes: 1024,
+    ...overrides,
+  });
 }

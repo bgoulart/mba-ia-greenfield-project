@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 10/18 completed
+**SIs:** 11/18 completed
 
 ### SI-03.1 — Infra: dependências e configuração de storage/fila
 - **Status:** completed
@@ -83,9 +83,11 @@
 - **Observations:** none
 
 ### SI-03.11 — Endpoint GET /videos/:publicId
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 4 e2e + 52 in `src/videos` passing (tsc and lint clean)
+- **Observations:**
+  - Split access into `findVisibleByPublicId` (details: owner sees any status) and `findByPublicIdForViewer` (media: ready only): SI-03.8 applied 409 to the owner everywhere, contradicting the matrix for details.
+  - Public reads allow 300 requests/min instead of the global 10.
 
 ### SI-03.12 — Endpoints de stream, download e thumbnail
 - **Status:** pending

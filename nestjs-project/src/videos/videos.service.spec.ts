@@ -297,6 +297,20 @@ describe('VideosService', () => {
       ).rejects.toThrow(VideoNotFoundException);
     });
 
+    it.each(unready)(
+      'should show details of a %s video to the owner',
+      async (status) => {
+        repository.findOne.mockResolvedValue(videoWith(status));
+
+        await expect(
+          service.findVisibleByPublicId('public-id', 'owner-id'),
+        ).resolves.toMatchObject({ status });
+        await expect(
+          service.findVisibleByPublicId('public-id', 'other-id'),
+        ).rejects.toThrow(VideoNotFoundException);
+      },
+    );
+
     it('should sign the download as an attachment named after it', async () => {
       repository.findOne.mockResolvedValue(videoWith(VideoStatus.READY));
 
