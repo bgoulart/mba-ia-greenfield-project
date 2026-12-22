@@ -1,0 +1,119 @@
+# phase-03-videos — Progress
+
+**Status:** in_progress
+**SIs:** 7/18 completed
+
+### SI-03.1 — Infra: dependências e configuração de storage/fila
+- **Status:** completed
+- **Tests:** 12 passing
+- **Observations:**
+  - Pinned `bullmq` 5.x and `@nestjs/bullmq` 11.x: the latest majors (bullmq 6, @nestjs/bullmq 12) have breaking changes or target Nest 12.
+  - `.env.example` sets `STORAGE_PUBLIC_ENDPOINT=http://rustfs:9000` (works inside Compose); clients outside Docker need the host-reachable address.
+  - `STORAGE_CORS_ORIGINS` defaults to `*` (development); restrict it outside development.
+  - The local `.env` (not versioned) received the new variables.
+  - context7 is unavailable in this session; versions were checked against the npm registry and docs.bullmq.io.
+
+### SI-03.2 — Infra: serviços do Compose (RustFS, Redis, video-worker) e FFmpeg
+- **Status:** completed
+- **Tests:** no tests (infra); acceptance criteria verified manually
+- **Observations:**
+  - `video-worker` has no `command` yet (runs the image default, idle): the worker entrypoint only exists in SI-03.15, which must set the command in `compose.yaml`.
+  - `rustfs` pinned to `1.1.0` (same image id as `latest`, the one verified in TD-09).
+  - Redis port is not published to the host; it is only reachable inside the Compose network.
+  - Bucket creation, CORS and lifecycle are applied in SI-03.4.
+
+### SI-03.3 — Entidade Video e migration CreateVideos
+- **Status:** completed
+- **Tests:** 8 passing (full suite: 158 unit/integration, 52 e2e; tsc and lint clean)
+- **Observations:**
+  - `Channel.videos` requires `Video` in every hand-written entity list; updated the existing specs and `cleanAllTables`.
+  - Fixed `migrations.integration-spec.ts` so it can run repeatedly: drops leftover enum types and drops tables in a single statement (parallel drops deadlocked).
+  - Added `src/common/database/numeric.transformer.ts` so `bigint`/`numeric` columns are read as numbers.
+  - Migration generated against a temporary database, independent of the dev database state.
+
+### SI-03.4 — StorageModule: cliente S3, multipart e URLs pré-assinadas
+- **Status:** completed
+- **Tests:** 11 passing (tsc and lint of `src/storage` clean)
+- **Observations:**
+  - Two S3 clients: internal endpoint for server operations, public endpoint only to sign client URLs.
+  - `presignSourceUrl` expires in 1h (not the 5 min of client GET URLs): FFmpeg may open several range requests on a large file.
+  - `StorageModule` is not imported by the app yet; `VideosModule` imports it in SI-03.6. From then on, booting the app (and e2e) requires RustFS.
+  - Integration tests use a separate `storage-integration` bucket, which stays in the local RustFS volume.
+
+### SI-03.5 — Gerador de identificador público curto
+- **Status:** completed
+- **Tests:** 3 passing
+- **Observations:**
+  - Used `crypto.randomInt` (secure and unbiased) instead of rejection sampling over raw bytes.
+
+### SI-03.6 — VideosService: iniciar upload (rascunho + multipart)
+- **Status:** completed
+- **Tests:** 47 passing in `src/videos` + `src/channels` (full suite: 186 unit/integration, 52 e2e; tsc and lint clean)
+- **Observations:**
+  - Added `ChannelsService.findByUserId` (with integration test) so `VideosService` does not query the channel entity itself.
+  - Part size comes from `storageConfig` (SI-03.1) instead of being duplicated in `videos.constants.ts`.
+  - `InitiateUploadDto` has no `@Max` on `sizeBytes`: the service answers `VIDEO_TOO_LARGE` (413) instead of a generic 400.
+  - The app now imports `StorageModule`: booting it requires RustFS.
+
+### SI-03.7 — Fila de processamento: produtor e conclusão do upload
+- **Status:** completed
+- **Tests:** 33 passing in `src/videos` (full suite: 198 unit/integration, 52 e2e; tsc and lint clean)
+- **Observations:**
+  - `completeUpload` is retryable: if enqueueing fails the video returns to `draft`, and an already assembled upload (`NoSuchUpload` + existing object) is accepted.
+  - On a size mismatch the assembled object stays in the bucket (the lifecycle rule only covers incomplete uploads) and that draft cannot be completed again. Follow-up: delete the object in that case.
+  - The integration test obliterates the `video-processing` queue in the dev Redis. Revisit in SI-03.15, when the worker consumes that queue while tests run.
+
+### SI-03.8 — Regras de acesso e URLs de mídia (público x dono)
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.9 — Endpoint POST /videos
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.10 — Endpoint POST /videos/:id/complete
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.11 — Endpoint GET /videos/:publicId
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.12 — Endpoints de stream, download e thumbnail
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.13 — Adaptador FFmpeg/ffprobe
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.14 — Processador do job de vídeo (ciclo de status)
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.15 — Bootstrap do worker standalone
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.16 — Documentação OpenAPI do módulo videos
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.17 — Teste de fluxo completo com infra real
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.18 — Documentação do módulo e CLAUDE.md
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none

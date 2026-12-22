@@ -7,11 +7,35 @@ services:
       - 3000:3000
     volumes:
       - .:/home/node/app
+    environment:
+      - STORAGE_ENDPOINT=http://rustfs:9000
+      - REDIS_HOST=redis
     depends_on:
       db:
         condition: service_healthy
       mailpit:
         condition: service_started
+      redis:
+        condition: service_healthy
+      rustfs:
+        condition: service_healthy
+
+  video-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    volumes:
+      - .:/home/node/app
+    environment:
+      - STORAGE_ENDPOINT=http://rustfs:9000
+      - REDIS_HOST=redis
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rustfs:
+        condition: service_healthy
 
   db:
     image: postgres:17
@@ -33,4 +57,35 @@ services:
       - "1025:1025"
       - "8025:8025"
 
+  redis:
+    image: redis:7-alpine
+    # BullMQ requires that Redis never evicts keys.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
+  rustfs:
+    image: rustfs/rustfs:1.1.0
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - RUSTFS_ACCESS_KEY=${STORAGE_ACCESS_KEY:-streamtube}
+      - RUSTFS_SECRET_KEY=${STORAGE_SECRET_KEY:-streamtube-secret}
+      - RUSTFS_CONSOLE_ENABLE=true
+    volumes:
+      - rustfs-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  redis-data:
+  rustfs-data:
