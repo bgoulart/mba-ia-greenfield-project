@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
-**Status:** in_progress
-**SIs:** 17/18 completed
+**Status:** completed
+**SIs:** 18/18 completed
 
 ### SI-03.1 — Infra: dependências e configuração de storage/fila
 - **Status:** completed
@@ -131,6 +131,6 @@
   - Real lifecycle expiration and a 10 GiB file are not exercised.
 
 ### SI-03.18 — Documentação do módulo e CLAUDE.md
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** no tests (documentation); documented commands executed
 - **Observations:** none
