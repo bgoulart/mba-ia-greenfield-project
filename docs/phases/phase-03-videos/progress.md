@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 12/18 completed
+**SIs:** 13/18 completed
 
 ### SI-03.1 — Infra: dependências e configuração de storage/fila
 - **Status:** completed
@@ -95,9 +95,11 @@
 - **Observations:** none
 
 ### SI-03.13 — Adaptador FFmpeg/ffprobe
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 26 passing in `src/worker` + env validation (tsc and lint clean)
+- **Observations:**
+  - Uploads are untrusted: FFmpeg runs with protocol and demuxer whitelists, and the signed URL is stripped from error messages.
+  - Added `src/config/ffmpeg.config.ts` and `FFMPEG_TIMEOUT_MS` (default 120 s).
 
 ### SI-03.14 — Processador do job de vídeo (ciclo de status)
 - **Status:** pending

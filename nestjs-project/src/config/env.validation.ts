@@ -43,5 +43,8 @@ export const envValidationSchema = Joi.object({
   REDIS_PORT: Joi.number().port().default(6379),
   QUEUE_ATTEMPTS: Joi.number().integer().min(1).default(3),
   QUEUE_BACKOFF_DELAY_MS: Joi.number().integer().default(5000),
+  FFMPEG_PATH: Joi.string().default('ffmpeg'),
+  FFPROBE_PATH: Joi.string().default('ffprobe'),
+  FFMPEG_TIMEOUT_MS: Joi.number().integer().min(1000).default(120000),
   SWAGGER_ENABLED: Joi.string().valid('true', 'false').default('false'),
 });
