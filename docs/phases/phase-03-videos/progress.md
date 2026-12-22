@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 11/18 completed
+**SIs:** 12/18 completed
 
 ### SI-03.1 — Infra: dependências e configuração de storage/fila
 - **Status:** completed
@@ -90,8 +90,8 @@
   - Public reads allow 300 requests/min instead of the global 10.
 
 ### SI-03.12 — Endpoints de stream, download e thumbnail
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** 5 e2e passing (19 video e2e in total; tsc and lint clean)
 - **Observations:** none
 
 ### SI-03.13 — Adaptador FFmpeg/ffprobe

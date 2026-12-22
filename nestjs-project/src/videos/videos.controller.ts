@@ -7,6 +7,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Redirect,
   UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
@@ -57,5 +58,47 @@ export class VideosController {
       user?.sub,
     );
     return VideoResponseDto.fromEntity(video);
+  }
+
+  @Public()
+  @UseGuards(OptionalJwtAuthGuard)
+  @Throttle(PUBLIC_READ_THROTTLE)
+  @Get(':publicId/stream')
+  @Redirect(undefined, HttpStatus.FOUND)
+  async stream(
+    @Param('publicId') publicId: string,
+    @CurrentUser() user?: JwtPayload,
+  ): Promise<{ url: string }> {
+    return {
+      url: await this.videosService.getStreamUrl(publicId, user?.sub),
+    };
+  }
+
+  @Public()
+  @UseGuards(OptionalJwtAuthGuard)
+  @Throttle(PUBLIC_READ_THROTTLE)
+  @Get(':publicId/download')
+  @Redirect(undefined, HttpStatus.FOUND)
+  async download(
+    @Param('publicId') publicId: string,
+    @CurrentUser() user?: JwtPayload,
+  ): Promise<{ url: string }> {
+    return {
+      url: await this.videosService.getDownloadUrl(publicId, user?.sub),
+    };
+  }
+
+  @Public()
+  @UseGuards(OptionalJwtAuthGuard)
+  @Throttle(PUBLIC_READ_THROTTLE)
+  @Get(':publicId/thumbnail')
+  @Redirect(undefined, HttpStatus.FOUND)
+  async thumbnail(
+    @Param('publicId') publicId: string,
+    @CurrentUser() user?: JwtPayload,
+  ): Promise<{ url: string }> {
+    return {
+      url: await this.videosService.getThumbnailUrl(publicId, user?.sub),
+    };
   }
 }
