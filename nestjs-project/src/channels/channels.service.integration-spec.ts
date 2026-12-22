@@ -8,8 +8,9 @@ import {
 import { User } from '../users/entities/user.entity';
 import { ChannelsService } from './channels.service';
 import { Channel } from './entities/channel.entity';
+import { Video } from '../videos/entities/video.entity';
 
-const ALL_ENTITIES = [User, Channel, RefreshToken, VerificationToken];
+const ALL_ENTITIES = [User, Channel, Video, RefreshToken, VerificationToken];
 
 describe('ChannelsService (integration)', () => {
   let dataSource: DataSource;
@@ -42,6 +43,22 @@ describe('ChannelsService (integration)', () => {
       }),
     );
   }
+
+  describe('findByUserId', () => {
+    it('should return the channel of the user or null', async () => {
+      const user = await dataSource
+        .getRepository(User)
+        .save({ email: 'finder@example.com', password: 'hashed' });
+
+      await expect(channelsService.findByUserId(user.id)).resolves.toBeNull();
+
+      const created = await channelsService.createChannel(user.id, user.email);
+
+      await expect(
+        channelsService.findByUserId(user.id),
+      ).resolves.toMatchObject({ id: created.id });
+    });
+  });
 
   describe('createChannel', () => {
     it('persists a channel derived from email', async () => {

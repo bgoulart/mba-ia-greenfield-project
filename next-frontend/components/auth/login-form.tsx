@@ -51,8 +51,9 @@ function LoginForm({ className, ...props }: React.ComponentProps<"form">) {
     }
 
     // On 200 the BFF has already sealed the iron-session cookie (tokens never
-    // cross to the browser, per TD-02). Refresh so server chrome reflects the
-    // authenticated session (per phase-02-auth-frontend/TD-06).
+    // cross to the browser, per TD-02). Leave the form, then refresh so server
+    // chrome reflects the authenticated session (per phase-02-auth-frontend/TD-06).
+    router.replace("/")
     router.refresh()
   }
 
