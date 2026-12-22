@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 8/18 completed
+**SIs:** 9/18 completed
 
 ### SI-03.1 — Infra: dependências e configuração de storage/fila
 - **Status:** completed
@@ -71,9 +71,11 @@
   - The global `ThrottlerGuard` (10 requests/min) will apply to the video endpoints; review it in SI-03.9 to SI-03.12.
 
 ### SI-03.9 — Endpoint POST /videos
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 5 e2e + 49 in `src/videos` passing (tsc and lint clean)
+- **Observations:**
+  - `VideosModule` imports `AuthModule`; module-level tests now load app, auth and mail configs.
+  - Shared e2e setup in `test/videos-helpers.ts`.
 
 ### SI-03.10 — Endpoint POST /videos/:id/complete
 - **Status:** pending
