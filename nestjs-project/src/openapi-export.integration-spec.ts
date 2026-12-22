@@ -128,4 +128,26 @@ describe('exportSpec (integration)', () => {
       }
     }
   });
+
+  it.each([
+    ['post', '/videos', ['201', '400', '401', '413', '415', '503']],
+    [
+      'post',
+      '/videos/{id}/complete',
+      ['202', '400', '401', '403', '404', '409', '422', '503'],
+    ],
+    ['get', '/videos/{publicId}', ['200', '404']],
+    ['get', '/videos/{publicId}/stream', ['302', '404', '409']],
+    ['get', '/videos/{publicId}/download', ['302', '404', '409']],
+    ['get', '/videos/{publicId}/thumbnail', ['302', '404', '409']],
+  ])('documents %s %s with its responses', (method, path, statuses) => {
+    const paths = document.paths as Record<
+      string,
+      Record<string, { responses: Record<string, unknown> }>
+    >;
+
+    expect(Object.keys(paths[path]?.[method]?.responses ?? {})).toEqual(
+      expect.arrayContaining(statuses),
+    );
+  });
 });

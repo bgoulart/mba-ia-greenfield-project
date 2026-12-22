@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 15/18 completed
+**SIs:** 16/18 completed
 
 ### SI-03.1 — Infra: dependências e configuração de storage/fila
 - **Status:** completed
@@ -117,9 +117,10 @@
   - Clean stop verified (exit 0); resuming a job interrupted mid-processing was not exercised.
 
 ### SI-03.16 — Documentação OpenAPI do módulo videos
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 67 passing in openapi export and `src/videos`; 19 video e2e (tsc and lint clean)
+- **Observations:**
+  - Pre-existing gap: `openapi:export` runs without the Swagger CLI plugin, so request DTO schemas are empty in `openapi.json` (auth and videos). Follow-up task.
 
 ### SI-03.17 — Teste de fluxo completo com infra real
 - **Status:** pending
