@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 13/18 completed
+**SIs:** 14/18 completed
 
 ### SI-03.1 — Infra: dependências e configuração de storage/fila
 - **Status:** completed
@@ -102,9 +102,11 @@
   - Added `src/config/ffmpeg.config.ts` and `FFMPEG_TIMEOUT_MS` (default 120 s).
 
 ### SI-03.14 — Processador do job de vídeo (ciclo de status)
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 22 passing in `src/worker` (tsc and lint clean)
+- **Observations:**
+  - `ffprobe` echoes the signed URL in `format.filename`; it is removed before persisting `metadata`.
+  - Only FFmpeg errors reach `failure_reason`; other failures get a generic message.
 
 ### SI-03.15 — Bootstrap do worker standalone
 - **Status:** pending

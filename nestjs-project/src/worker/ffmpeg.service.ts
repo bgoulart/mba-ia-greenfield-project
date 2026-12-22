@@ -36,7 +36,7 @@ export interface ProbeResult {
 }
 
 interface FfprobeOutput {
-  format?: { duration?: string; format_name?: string };
+  format?: { filename?: string; duration?: string; format_name?: string };
   streams?: {
     codec_type?: string;
     codec_name?: string;
@@ -82,6 +82,8 @@ export class FfmpegService {
       throw new FfmpegError('No video stream found in the file');
     }
     const duration = Number(output.format?.duration);
+    // ffprobe echoes the signed URL it read; do not persist it.
+    delete output.format?.filename;
 
     return {
       durationSeconds: Number.isFinite(duration) ? duration : null,

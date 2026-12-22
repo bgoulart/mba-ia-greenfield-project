@@ -39,7 +39,12 @@ describe('FfmpegService', () => {
         { codec_type: 'video', codec_name: 'h264', width: 640, height: 360 },
       ],
     };
-    fakeProcess(JSON.stringify(output));
+    fakeProcess(
+      JSON.stringify({
+        ...output,
+        format: { ...output.format, filename: URL },
+      }),
+    );
 
     await expect(service.probe(URL)).resolves.toEqual({
       durationSeconds: 12.5,
